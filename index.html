@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>This or That – Team Cadence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f6f4ef;--surface:#fff;--text:#1d1b18;--muted:#6b665e;--line:#e2ded4;
+  --a:#e4572e;--a-soft:#fbe3da;--b:#2a7f9e;--b-soft:#d9edf4;--accent:#1d1b18;--accent-text:#fff;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#16151a;--surface:#211f27;--text:#f2efe8;--muted:#a09a8e;--line:#34313c;
+    --a:#ff7a52;--a-soft:#4a2a20;--b:#5bb7d6;--b-soft:#1f3a45;--accent:#f2efe8;--accent-text:#16151a;color-scheme:dark}
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+.wrap{max-width:980px;margin:0 auto;padding:24px 20px 48px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:18px}.brand span{color:var(--a)}
+.pill{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:5px 12px;border-radius:999px;white-space:nowrap}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.03em;margin:8px 0 10px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.center{text-align:center}
+.stack>*+*{margin-top:16px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:var(--accent-text);border:0;border-radius:12px;padding:12px 20px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.hint{font-size:13px;color:var(--muted)}
+input[type=text],input[type=number]{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.nameinp{width:100%;max-width:340px;text-align:center}
+.secinp{width:90px;padding:8px;text-align:center}
+.linkbox{width:100%;font:14px ui-monospace,Menlo,monospace}
+.qno{font-size:14px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.qtitle{font-size:clamp(22px,4vw,34px);font-weight:800;letter-spacing:-.02em;margin:6px 0 20px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:620px){.opts{grid-template-columns:1fr}}
+.opt{position:relative;overflow:hidden;text-align:left;border-radius:20px;padding:28px 22px;min-height:170px;border:3px solid transparent;color:var(--text);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.opt:disabled{color:var(--text);opacity:1;cursor:default}
+.opt.a{background:var(--a-soft)}.opt.b{background:var(--b-soft)}
+.opt.sel.a{border-color:var(--a)}.opt.sel.b{border-color:var(--b)}
+.opt .lbl{font-size:13px;font-weight:800;letter-spacing:.08em}
+.opt.a .lbl{color:var(--a)}.opt.b .lbl{color:var(--b)}
+.opt .txt{font-size:clamp(22px,3.6vw,32px);font-weight:800;letter-spacing:-.02em;position:relative;z-index:1;word-break:break-word}
+.opt .bar{position:absolute;left:0;bottom:0;height:100%;width:0;opacity:.28;transition:width .6s ease;z-index:0}
+.opt.a .bar{background:var(--a)}.opt.b .bar{background:var(--b)}
+.opt .pct{font-size:clamp(28px,5vw,48px);font-weight:900;position:relative;z-index:1;min-height:1.1em}
+.opt .tick{position:relative;z-index:1;font-weight:700;font-size:14px;min-height:1.2em}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 0 20px}
+.progress>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.status{font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2fb56a;margin-right:8px}
+.timer{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+td.n{color:var(--muted);width:40px}
+tr.me td{font-weight:800;color:var(--a)}
+.scroll{overflow-x:auto}
+.warn{background:var(--a-soft);border-radius:12px;padding:12px 14px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">This <span>or</span> That</div>
+    <div class="pill" id="who">…</div>
+  </header>
+  <main id="app"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ================= YOUR QUESTIONS (edit here) ================= */
+var QUESTIONS = [
+  ["Get assigned a ticket 5 minutes before logout","Get a meeting invite during lunch"],
+  ["Work with a super-slow laptop","Work with super-slow internet"],
+  ["Your manager says “Quick call?”","Your client says “Small change!”"],
+  ["Have a rewind button for life","Have a mute button for people"],
+  ["Get stuck in a lift with your boss","Get stuck in traffic for 5 hours"],
+  ["4-day workweek","6-hour workday"],
+  ["Travel to the past","Travel to the future"],
+  ["Never use Instagram","Never watch YouTube"],
+  ["Monday off","Friday off"],
+  ["Get 100 P4 tickets","Get one P1 ticket on Friday at 5:59 PM"],
+  ["Close tickets without fixing anything","Fix issues without creating tickets"],
+  ["Get a ticket saying “Application not working”","Get a ticket saying “Please fix ASAP” with no details"],
+  ["User says “It was working yesterday!”","User says “Nothing changed!” while everything changed"],
+  ["Finish tasks early","Finish just before the deadline"],
+  ["Ask for help right away","Try to solve it yourself first"]
+];
+var DEFAULT_SECONDS = 20;
+/* ============================================================== */
+
+var app = document.getElementById('app'), whoEl = document.getElementById('who');
+var params = new URLSearchParams(location.search);
+var PREFIX = 'tot-cadence-';
+
+function h(tag, attrs, kids){
+  var el = document.createElement(tag);
+  if(attrs) Object.keys(attrs).forEach(function(k){
+    if(k==='class') el.className = attrs[k];
+    else if(k==='text') el.textContent = attrs[k];
+    else if(k.indexOf('on')===0) el.addEventListener(k.slice(2), attrs[k]);
+    else el.setAttribute(k, attrs[k]);
+  });
+  (kids||[]).forEach(function(c){ if(c==null) return; el.appendChild(typeof c==='string'?document.createTextNode(c):c); });
+  return el;
+}
+function clear(el){ while(el.firstChild) el.removeChild(el.firstChild); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function randCode(){ var s='abcdefghjkmnpqrstuvwxyz23456789', o=''; for(var i=0;i<5;i++) o+=s[Math.floor(Math.random()*s.length)]; return o; }
+
+/* ======================= SHARED RENDERING ======================= */
+/* snapshot S: {role, status, index, total, q:[a,b], reveal, endsAt, offset, answered, joined,
+   counts:{a,b}, mine, lb:[{name,score,me}], myScore, myRank, summary:[{a,b,pa,pb}], host:{link,code,seconds,...}} */
+var S = null, viewKey = '', actions = {};
+
+function render(){
+  if(!S) return;
+  var k = [S.role,S.status,S.index,S.reveal?1:0,S.needName?1:0,S.error||''].join('|');
+  if(k!==viewKey){
+    viewKey = k; clear(app);
+    if(S.error) app.appendChild(h('div',{class:'card center stack'},[h('h1',{text:'Hmm…'}),h('p',{class:'sub',text:S.error})]));
+    else if(S.needName) app.appendChild(nameForm());
+    else if(S.status==='connecting') app.appendChild(h('div',{class:'card center'},['Connecting…']));
+    else if(S.status==='lobby') app.appendChild(S.role==='host'?hostLobby():playerLobby());
+    else if(S.status==='live') app.appendChild(liveView());
+    else app.appendChild(doneView());
+  }
+  patch();
+}
+
+function nameForm(){
+  var inp = h('input',{type:'text',maxlength:'20',placeholder:'Your name or nickname',class:'nameinp'});
+  var go = function(){ var n=inp.value.trim(); if(n) actions.setName(n); };
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+  return h('div',{class:'card center stack'},[
+    h('h1',{text:'Join the game'}),
+    h('p',{class:'sub',text:'Pick a name for the leaderboard.'}),
+    inp, h('div',null,[h('button',{class:'btn',text:'Join',onclick:go})])
+  ]);
+}
+
+function hostLobby(){
+  var link = h('input',{type:'text',readonly:'readonly',class:'linkbox',id:'joinlink'});
+  link.value = S.host.link;
+  var sec = h('input',{type:'number',min:'5',max:'120',value:String(S.host.seconds),class:'secinp',id:'secinp'});
+  var copied = h('span',{class:'hint',id:'copied'});
+  return h('div',{class:'stack'},[
+    h('div',null,[h('h1',{text:'Team cadence · This or That'}),
+      h('p',{class:'sub'},[h('span',{class:'status'},[h('span',{class:'dot'}),h('span',{id:'joined',text:'0'}),' joined'])])]),
+    h('div',{class:'card stack'},[
+      h('div',{class:'qno',text:'Send this link to your team'}),
+      link,
+      h('div',{class:'row'},[
+        h('button',{class:'btn ghost',text:'Copy link',onclick:function(){
+          link.select();
+          try{ navigator.clipboard.writeText(link.value); }catch(e){ document.execCommand('copy'); }
+          copied.textContent = 'Copied!';
+        }}), copied]),
+      S.host.local ? h('div',{class:'warn',text:'This file is opened from your computer, so others can’t open this link. Upload the file to a web host first (see the steps I gave you), then open it from there.'}) : null,
+      h('div',{class:'row'},[h('label',{class:'hint',text:'Seconds per question'}),sec]),
+      h('div',{class:'row'},[h('button',{class:'btn',text:'Start quiz (' + S.total + ' questions)',onclick:function(){
+        var n=parseInt(sec.value,10); actions.start((n>=5&&n<=120)?n:DEFAULT_SECONDS);
+      }})]),
+      h('div',{class:'hint',text:'Keep this tab open for the whole game. It runs the quiz for everyone.'})
+    ])
+  ]);
+}
+
+function playerLobby(){
+  return h('div',{class:'card center stack'},[
+    h('h1',{text:'You’re in!'}),
+    h('p',{class:'sub',text:'Waiting for the host to start. Keep this tab open.'}),
+    h('p',null,[h('span',{class:'status'},[h('span',{class:'dot'}),h('span',{id:'joined',text:'0'}),' joined'])])
+  ]);
+}
+
+function liveView(){
+  var root = h('div');
+  root.appendChild(h('div',{class:'progress'},[h('i',{style:'width:'+Math.round(((S.index+1)/S.total)*100)+'%'})]));
+  root.appendChild(h('div',{class:'row',style:'justify-content:space-between'},[
+    h('div',{class:'qno',text:'Question '+(S.index+1)+' of '+S.total}), h('div',{class:'timer',id:'timer'})]));
+  root.appendChild(h('div',{class:'qtitle',text:'Which would you pick?'}));
+  var opts = h('div',{class:'opts'});
+  ['a','b'].forEach(function(side,idx){
+    var btn = h('button',{class:'opt '+side,id:'opt-'+side,onclick:function(){ if(S.role==='player') actions.vote(side); }},[
+      h('div',{class:'bar',id:'bar-'+side}), h('div',{class:'lbl',text:side.toUpperCase()}),
+      h('div',{class:'txt',text:S.q[idx]}), h('div',{class:'pct',id:'pct-'+side}), h('div',{class:'tick',id:'tick-'+side})]);
+    if(S.role==='host') btn.style.cursor='default';
+    opts.appendChild(btn);
+  });
+  root.appendChild(opts);
+  
+  var last = S.index>=S.total-1;
+  root.appendChild(h('div',{class:'row',style:'margin-top:18px;justify-content:space-between'},[
+    h('div',{class:'status',id:'answered'}),
+    S.role==='host'
+      ? h('div',{class:'row end'},[
+          h('button',{class:'btn ghost',text:'← Back',disabled:S.index===0?'disabled':null,onclick:actions.back}),
+          h('button',{class:'btn ghost',text:S.reveal?'Hide results':'Show results',onclick:actions.toggleReveal}),
+          h('button',{class:'btn',text:last?'Finish':'Next question →',onclick:actions.next})])
+      : h('div',{class:'hint',id:'pmsg'})
+  ]));
+  return root;
+}
+
+function fillLb(el, limit){
+  clear(el);
+  el.appendChild(h('div',{class:'qno',text:'Leaderboard'}));
+  var tb = h('table');
+  (S.lb||[]).slice(0,limit).forEach(function(p,idx){
+    tb.appendChild(h('tr',{class:p.me?'me':''},[
+      h('td',{class:'n',text:['🥇','🥈','🥉'][idx]||String(idx+1)}),
+      h('td',{text:p.name+(p.me?' (you)':'')}),
+      h('td',{text:p.score+' pts',style:'text-align:right;font-weight:700'})]));
+  });
+  el.appendChild(tb);
+  if(S.role==='player' && S.myRank>limit) el.appendChild(h('div',{class:'hint',style:'margin-top:8px',text:'You: #'+S.myRank+' · '+S.myScore+' pts'}));
+}
+
+function doneView(){
+  
+  var rows = (S.summary||[]).map(function(r,i){
+    return h('tr',null,[h('td',{class:'n',text:String(i+1)}),h('td',{text:r.a+' · '+r.pa+'%'}),h('td',{text:r.b+' · '+r.pb+'%'})]);
+  });
+  var tbl = h('table',null,[h('thead',null,[h('tr',null,[h('th',{text:'#'}),h('th',{text:'A'}),h('th',{text:'B'})])]),h('tbody',null,rows)]);
+  var kids = [h('h1',{text:'That’s a wrap!'}),
+    h('p',{class:'sub',text:'Here is how the team split on every question.'}), h('div',{class:'card scroll'},[tbl])];
+  if(S.role==='host'){
+    var armed=false;
+    var rb = h('button',{class:'btn ghost',text:'Play again (reshuffle)',onclick:function(){
+      if(!armed){ armed=true; rb.textContent='Click again to reset everything'; return; }
+      actions.reset();
+    }});
+    kids.push(h('div',{class:'row',style:'margin-top:16px'},[rb]));
+  }
+  return h('div',{class:'stack'},kids);
+}
+
+function patch(){
+  if(!S) return;
+  whoEl.textContent = (S.role==='host'?'Host · ':'') + (S.joined||0) + ' joined';
+  var j = document.getElementById('joined'); if(j) j.textContent = String(S.joined||0);
+  if(S.status!=='live') return;
+  var c = S.counts || {a:0,b:0}, tot = c.a+c.b, show = S.reveal;
+  var ans = document.getElementById('answered');
+  if(ans) ans.textContent = S.answered+' of '+S.joined+' answered';
+  ['a','b'].forEach(function(side){
+    var pct=document.getElementById('pct-'+side), bar=document.getElementById('bar-'+side),
+        tick=document.getElementById('tick-'+side), btn=document.getElementById('opt-'+side);
+    if(!pct) return;
+    var n=c[side], p=tot?Math.round(n/tot*100):0;
+    pct.textContent = show ? p+'%' : '';
+    bar.style.width = show ? p+'%' : '0';
+    var mine = S.role==='player' && S.mine===side;
+    btn.classList.toggle('sel',mine);
+    btn.disabled = show;
+    tick.textContent = show ? (n+(n===1?' vote':' votes')) : (mine?'✓ Your pick':'');
+  });
+  var pm = document.getElementById('pmsg');
+  if(pm){
+    if(!S.mine) pm.textContent = show ? 'No answer this round.' : 'Tap A or B';
+    else if(!show) pm.textContent = 'Locked in. You can change until time’s up.';
+    else pm.textContent = '';
+  }
+  var lb = document.getElementById('lb');
+  
+  tickTimer();
+}
+
+function tickTimer(){
+  var t = document.getElementById('timer');
+  if(!t || !S || S.status!=='live') return;
+  if(S.reveal){ t.textContent='Time’s up'; return; }
+  if(!S.endsAt){ t.textContent=''; return; }
+  var left = Math.max(0, Math.ceil((S.endsAt-(Date.now()+(S.offset||0)))/1000));
+  t.textContent = '⏱ '+left+'s';
+}
+setInterval(tickTimer, 250);
+
+/* ============================= HOST ============================= */
+function startHost(code){
+  var H = {status:'lobby', index:0, reveal:false, endsAt:0, seconds:DEFAULT_SECONDS, order:shuffle(QUESTIONS)};
+  var clients = {}; // cid -> {name, conn, answers}
+  var base = location.origin + location.pathname;
+  var local = location.protocol==='file:';
+  var peer;
+
+  function counts(i){
+    var a=0,b=0;
+    Object.keys(clients).forEach(function(id){ var x=clients[id].answers[i]; if(x==='a') a++; else if(x==='b') b++; });
+    return {a:a,b:b};
+  }
+  function joinedList(){ return Object.keys(clients); }
+  function lastRevealed(){ if(H.status==='done') return H.order.length-1; return H.reveal?H.index:H.index-1; }
+  function scoreList(){
+    var last=lastRevealed(), map={};
+    joinedList().forEach(function(id){ map[id]={id:id,name:clients[id].name,score:0}; });
+    for(var j=0;j<=last;j++){
+      var c=counts(j); if(c.a+c.b===0) continue;
+      var maj=c.a>c.b?'a':(c.b>c.a?'b':'tie');
+      Object.keys(map).forEach(function(id){ var x=clients[id].answers[j]; if(!x) return; if(maj==='tie'||x===maj) map[id].score+=100; });
+    }
+    return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){ return b.score-a.score || a.name.localeCompare(b.name); });
+  }
+  function snap(cid){
+    var joined=joinedList(), c=counts(H.index), list=scoreList();
+    var answered=0; joined.forEach(function(id){ if(clients[id].answers[H.index]) answered++; });
+    var s = {status:H.status,index:H.index,total:H.order.length,q:H.order[H.index]||['',''],reveal:H.reveal,endsAt:H.endsAt,
+      answered:answered,joined:joined.length,counts:(H.reveal||!cid)?c:{a:0,b:0},
+      lb:list.map(function(p){ return {name:p.name,score:p.score,me:p.id===cid}; })};
+    if(cid && clients[cid]){
+      s.mine = clients[cid].answers[H.index]||null;
+      var r=-1; list.forEach(function(p,i){ if(p.id===cid) r=i; });
+      s.myRank=r+1; s.myScore=r>=0?list[r].score:0;
+    }
+    if(H.status==='done'){
+      s.summary = H.order.map(function(q,i){ var cc=counts(i),t=cc.a+cc.b,pa=t?Math.round(cc.a/t*100):0; return {a:q[0],b:q[1],pa:pa,pb:t?100-pa:0}; });
+    }
+    return s;
+  }
+  var pending=null;
+  function push(){
+    if(pending) return;
+    pending = setTimeout(function(){
+      pending=null;
+      Object.keys(clients).forEach(function(id){
+        var cl=clients[id]; if(cl.conn && cl.conn.open){ var m=snap(id); m.t='state'; m.now=Date.now(); try{ cl.conn.send(m); }catch(e){} }
+      });
+      var hs = snap(null);
+      hs.role='host'; hs.offset=0;
+      hs.counts = counts(H.index);
+      hs.host = {link: base+'?room='+code, code:code, seconds:H.seconds, local:local};
+      S = hs; render();
+    }, 60);
+  }
+
+  actions.start = function(sec){ H.seconds=sec; H.index=0; H.reveal=false; H.status='live'; H.endsAt=Date.now()+sec*1000; push(); };
+  actions.next = function(){
+    if(H.index>=H.order.length-1){ H.status='done'; H.reveal=false; }
+    else { H.index++; H.reveal=false; H.endsAt=Date.now()+H.seconds*1000; }
+    push();
+  };
+  actions.back = function(){ if(H.index>0){ H.index--; H.reveal=false; H.endsAt=Date.now()+H.seconds*1000; push(); } };
+  actions.toggleReveal = function(){ H.reveal=!H.reveal; push(); };
+  actions.reset = function(){
+    Object.keys(clients).forEach(function(id){ clients[id].answers={}; });
+    H.order=shuffle(QUESTIONS); H.status='lobby'; H.index=0; H.reveal=false; H.endsAt=0; viewKey=''; push();
+  };
+
+  setInterval(function(){
+    if(H.status==='live' && !H.reveal && H.endsAt && Date.now()>=H.endsAt){ H.reveal=true; push(); }
+  }, 250);
+
+  function open(id){
+    peer = new Peer(PREFIX+id);
+    peer.on('open', function(){ push(); });
+    peer.on('error', function(e){
+      if(e.type==='unavailable-id'){
+        S={role:'host',error:'That game code is already in use. Reload this page to get a new one.'}; render();
+      } else { console.error(e); }
+    });
+    peer.on('connection', function(conn){
+      conn.on('data', function(m){
+        if(!m) return;
+        if(m.t==='join' && m.cid){
+          var cl = clients[m.cid] || (clients[m.cid]={name:'',conn:null,answers:{}});
+          cl.conn = conn; cl.name = String(m.name||'').slice(0,20);
+          conn._cid = m.cid; push();
+        } else if(m.t==='vote' && conn._cid && clients[conn._cid]){
+          if(H.status==='live' && !H.reveal && (m.choice==='a'||m.choice==='b')){ clients[conn._cid].answers[H.index]=m.choice; push(); }
+        }
+      });
+      conn.on('close', function(){ push(); });
+    });
+  }
+  open(code);
+}
+
+/* =========================== PLAYER =========================== */
+function startPlayer(code){
+  var cid = sessionStorage.getItem('tot-cid') || ('c'+Math.random().toString(36).slice(2,10));
+  sessionStorage.setItem('tot-cid', cid);
+  var name = 'Guest';
+  var peer=null, conn=null, last=null, retry=null;
+
+  function show(extra){
+    var base = last || {status:'connecting',index:0,total:0,q:['',''],reveal:false,joined:0,answered:0};
+    S = Object.assign({}, base, {role:'player', needName: false}, extra||{});
+    render();
+  }
+  actions.setName = function(n){ name=n; sessionStorage.setItem('tot-name',n); show(); connect(); };
+  actions.vote = function(choice){
+    if(!conn || !conn.open || !last || last.reveal) return;
+    last.mine = choice; show();
+    conn.send({t:'vote',choice:choice});
+  };
+
+  function connect(){
+    if(!peer){
+      peer = new Peer();
+      peer.on('error', function(e){
+        if(e.type==='peer-unavailable') show({error:'Couldn’t find that game. Check that the host has the page open, then refresh.'});
+        else console.error(e);
+      });
+      peer.on('open', function(){ dial(); });
+    } else if(peer.open) dial();
+  }
+  function dial(){
+    conn = peer.connect(PREFIX+code, {reliable:true});
+    conn.on('open', function(){ conn.send({t:'join',cid:cid,name:name}); });
+    conn.on('data', function(m){
+      if(m && m.t==='state'){ m.offset = m.now - Date.now(); last = m; show(); }
+    });
+    conn.on('close', function(){ clearTimeout(retry); retry=setTimeout(dial, 2500); });
+  }
+  show(); connect();
+}
+
+/* ============================ BOOT ============================ */
+(function(){
+  if(typeof Peer==='undefined'){
+    S={role:'player',error:'Couldn’t load the connection library. Check your internet or network settings and refresh.'}; render(); return;
+  }
+  if(params.has('host')){
+    var code = params.get('host') || localStorage.getItem('tot-code') || randCode();
+    localStorage.setItem('tot-code', code);
+    startHost(code);
+  } else if(params.get('room')){
+    startPlayer(params.get('room'));
+  } else {
+    var codeInp = h('input',{type:'text',placeholder:'Game code',class:'nameinp'});
+    app.appendChild(h('div',{class:'card center stack'},[
+      h('h1',{text:'This or That'}),
+      h('p',{class:'sub',text:'Host a quick team game, or join one with a code.'}),
+      h('div',null,[h('button',{class:'btn',text:'Host a game',onclick:function(){
+        var c = localStorage.getItem('tot-code') || randCode();
+        location.search = '?host='+c;
+      }})]),
+      h('div',{class:'hint',text:'— or —'}),
+      codeInp,
+      h('div',null,[h('button',{class:'btn ghost',text:'Join',onclick:function(){
+        var c=codeInp.value.trim(); if(c) location.search='?room='+encodeURIComponent(c);
+      }})])
+    ]));
+    whoEl.textContent='Welcome';
+  }
+})();
+</script>
+</body>
+</html>
